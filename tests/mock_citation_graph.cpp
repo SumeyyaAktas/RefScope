@@ -22,3 +22,17 @@ const vector<int>& CitationGraph::references(int paperId) const{
     };
     return testReferences.at(paperId);
 }
+
+// Returns the papers that cite the given paper in our test graph.
+const vector<int>& CitationGraph::citedBy(int paperId) const{
+    static const vector<vector<int>> testCitedBy = {
+        {},       // Paper 0 is not cited by any paper.
+        {0},      // Paper 1 is cited by paper 0.
+        {0},      // Paper 2 is cited by paper 0.
+        {1},      // Paper 3 is cited by paper 1.
+        {2, 3},   // Paper 4 is cited by papers 2 and 3.
+        {4}       // Paper 5 is cited by paper 4.
+    };
+
+    return testCitedBy.at(paperId);
+}
