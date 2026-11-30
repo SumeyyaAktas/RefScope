@@ -3,6 +3,7 @@
 #include <chrono>
 #include <limits>
 #include <iomanip>
+#include "traversal/traversal.hpp"
 #include "citation_graph/citation_graph.hpp"
 using namespace std;
 
@@ -26,7 +27,7 @@ void compare(CitationGraph& graph) {
     int target=0;
     int maxDepth=0;
 
-    cout << "========== COMPARE BFS & DFS PERFORMANCE ==========" << endl;
+    cout << "========== COMPARE BFS & DFS PERFORMANCE ==========" << endl<<endl;
     cout << "Enter source paper identifier: ";
     source = cinVal();
     while (!graph.isValidPaper(source)) {
@@ -54,33 +55,31 @@ void compare(CitationGraph& graph) {
     //BREADTH FIRST SEARCH
     auto bfsStart = chrono::steady_clock::now();
 
-    //whatever goes here 
-
+    TraversalResult bfsResult = bfsSearch(graph, source, target, maxDepth, CitationDirection::References);
     auto bfsEnd = chrono::steady_clock::now();
-
     double bfsTime = chrono::duration<double, milli>(bfsEnd - bfsStart).count();
 
     cout << "--- BFS ---" << endl;
-    cout << "Nodes visited: " << "idk what goes here man" << endl;
+    cout << "Nodes visited: " << bfsResult.visitedOrder.size() << endl;
     cout << "Execution time: " << fixed<< setprecision(2)<< bfsTime << " ms" << endl;
-    cout << "Maximum queue size: " << "idk" << endl;
+    cout << "Maximum queue size: " << bfsResult.maxFrontierSize << endl;
+    cout << "Target found: " << (bfsResult.targetFound ? "Yes" : "No") << endl;
+
 
     //DEPTH FIRST SEARCH
     auto dfsStart = chrono::steady_clock::now();
 
-    //whatever goes here 
+    TraversalResult dfsResult = dfsSearch(graph, source, target, maxDepth, CitationDirection::References);
 
     auto dfsEnd = chrono::steady_clock::now();
 
     double dfsTime = chrono::duration<double, milli>(dfsEnd - dfsStart).count();
     cout << endl;
     cout << "--- DFS ---" << endl;
-    cout << "Nodes visited: " << "idk what goes here man" << endl;
+    cout << "Nodes visited: " << dfsResult.visitedOrder.size() << endl;
     cout << "Execution time: " << fixed << setprecision(2)<< dfsTime << " ms" << endl;
-    cout << "Maximum stack size: " << "idk" << endl;
-
-    //finish after diego finishes his changes 
-
+    cout << "Maximum stack size: " << dfsResult.maxFrontierSize << endl;
+    cout << "Target found: " << (dfsResult.targetFound ? "Yes" : "No") << endl;
 }
 
 void explore(CitationGraph& graph) {
@@ -134,7 +133,6 @@ void explore(CitationGraph& graph) {
         cout << "Enter maximum search depth: ";
         maxDepth = cinVal();
 
-        //finish after diego finishes his changes 
     }
 
     //sortchoice
@@ -150,19 +148,28 @@ void explore(CitationGraph& graph) {
         sortChoice = cinVal();
     }
 
+    CitationDirection searchDirection;
+    if (direction == 1) {
+        searchDirection = CitationDirection::References;
+    }
+    else if (direction == 2) {
+        searchDirection = CitationDirection::CitedBy;
+    }
+    else {
+        searchDirection = CitationDirection::Both;
+    }
+
+
+    TraversalResult searchResult;
     //time starts 
     auto searchStart = chrono::steady_clock::now();
 
     if (algorithm == 1) {
-
-        //diego
-
+        searchResult = bfsSearch(graph, paperId, -1, maxDepth, searchDirection);
     }
     
     else {
-
-        //diego
-        
+        searchResult = dfsSearch(graph, paperId, -1, maxDepth, searchDirection);        
     }
 
     auto searchEnd = chrono::steady_clock::now();
@@ -177,11 +184,18 @@ void explore(CitationGraph& graph) {
     cout << endl;
 
     cout << ((algorithm == 1) ? "--- BFS ---" : "--- DFS ---") << endl<<endl;
-    cout << "Nodes visited: " << "Pending integration" << endl;
+    cout << "Nodes visited: " << searchResult.visitedOrder.size() << endl;
     cout << "Execution time: " <<fixed<< setprecision(2)<< searchTime << " ms" << endl;
-    cout << "Maximum " << ((algorithm == 1) ? "queue" : "stack") << " size: " << "Pending integration" << endl;
+    cout << "Maximum " << ((algorithm == 1) ? "queue" : "stack") << " size: " << searchResult.maxFrontierSize << endl;
     cout << endl;
-    cout << "Connected papers: " << "Pending integration"<<endl<<endl;
+
+    vector<int> connectedPapers = searchResult.visitedOrder;
+
+    if (!connectedPapers.empty()) {
+        connectedPapers.erase(connectedPapers.begin());
+    }
+
+    cout << "Connected papers: " << connectedPapers.size() <<endl<<endl;
 
 
     //TABLE HEADINGS!
@@ -191,7 +205,10 @@ void explore(CitationGraph& graph) {
         << setw(12) << "Cited by"
         << "Title" << endl;
 
-    vector<int> connectedPapers = { 25796, 53861, 12456 }; //temp to test
+    
+
+    //diegos sorting func 
+
     for (int i = 0; i < connectedPapers.size() && i < 20; i++) {
         int id = connectedPapers[i];
 
