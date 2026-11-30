@@ -1,4 +1,4 @@
-#include "../sorting/sorting.hpp"
+#include "../sorting.hpp"
 #include <cassert>
 #include <iostream>
 using namespace std;
@@ -10,7 +10,7 @@ int main() {
     string error;
 
     // Load the test dataset and verify that loading succeeds.
-    bool loaded = graph.load("tests/fixtures", error);
+    bool loaded = graph.load("traversal/tests/fixtures", error);
     assert(loaded);
 
     // Create a list of paper IDs to sort.
@@ -80,7 +80,7 @@ int main() {
     CitationGraph duplicateYearGraph;
     
     // Load the dataset containing duplicate publication years.
-    bool duplicateLoaded = duplicateYearGraph.load("tests/sorting_test_fixtures", error);
+    bool duplicateLoaded = duplicateYearGraph.load("sorting/tests/sorting_test_fixtures", error);
 
     assert(duplicateLoaded);
 
