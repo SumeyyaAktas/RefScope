@@ -10,6 +10,12 @@ namespace
 
 namespace fs = std::filesystem;
 
+/**
+ * The official ogbn-arxiv download keeps edge.csv and node_year.csv in raw/ and
+ * nodeidx2paperid.csv in mapping/, while titleabs.tsv is downloaded separately and
+ * placed in the top folder. Searching all three spots means the user does not
+ * have to rearrange the files.
+ */
 std::string locateFile(const std::string& directory, const std::string& fileName)
 {
     for (const char* subfolder : {"", "raw", "mapping"})
@@ -31,6 +37,10 @@ void stripCarriageReturn(std::string& line)
     }
 }
 
+/**
+ * Uses std::from_chars rather than std::stoi because it does not throw, which lets
+ * the loaders skip header lines and malformed rows with a simple check.
+ */
 bool parseInteger(std::string_view text, long long& value)
 {
     const char* end = text.data() + text.size();
@@ -38,6 +48,7 @@ bool parseInteger(std::string_view text, long long& value)
     return result.ec == std::errc() && result.ptr == end;
 }
 
+/** @brief Parses a "first,second" line into two integers. */
 bool parseIntegerPair(const std::string& line, long long& first, long long& second)
 {
     const std::size_t comma = line.find(',');
@@ -51,6 +62,12 @@ bool parseIntegerPair(const std::string& line, long long& first, long long& seco
 
 } 
 
+/**
+ * node_year.csv and edge.csv are required. If the title files
+ * are missing, the graph still works and every paper is named "Paper <id>".
+ * Years must be loaded first because the edge loader uses the paper count to
+ * validate identifiers.
+ */
 bool CitationGraph::load(const std::string& dataDirectory, std::string& errorMessage)
 {
     const std::string yearsPath = locateFile(dataDirectory, "node_year.csv");
@@ -103,6 +120,11 @@ const Paper& CitationGraph::paper(int paperId) const
     return papers_[paperId];
 }
 
+/**
+ * Returns a reference instead of a copy so graph traversals do not copy a list
+ * for every visited paper. Papers with no entry in the map get a shared empty
+ * list, which also avoids inserting into the map from a const function.
+ */
 const std::vector<int>& CitationGraph::references(int paperId) const
 {
     static const std::vector<int> none;
@@ -148,6 +170,11 @@ bool CitationGraph::loadYears(const std::string& path, std::string& errorMessage
     return true;
 }
 
+/**
+ * Each "source,target" line means that source cites target. The edge is stored
+ * twice, once in references_ and once reversed in citedBy_, so that both
+ * directions can be followed without scanning the whole graph.
+ */
 bool CitationGraph::loadEdges(const std::string& path, std::string& errorMessage)
 {
     std::ifstream file(path);
@@ -157,6 +184,7 @@ bool CitationGraph::loadEdges(const std::string& path, std::string& errorMessage
         return false;
     }
 
+    // Reserving up front avoids repeated rehashing while about 1.1 million edges are inserted.
     references_.reserve(papers_.size());
     citedBy_.reserve(papers_.size());
 
@@ -182,6 +210,12 @@ bool CitationGraph::loadEdges(const std::string& path, std::string& errorMessage
     return true;
 }
 
+/**
+ * The title file is keyed by Microsoft Academic Graph (MAG) paper ids, not by
+ * node index, so nodeidx2paperid.csv is read first to translate between them.
+ * The title file is large, so it is read line by line and only the title column
+ * is kept.
+ */
 bool CitationGraph::loadTitles(const std::string& mappingPath, const std::string& titlesPath)
 {
     std::ifstream mappingFile(mappingPath);
@@ -223,6 +257,7 @@ bool CitationGraph::loadTitles(const std::string& mappingPath, const std::string
         {
             continue;
         }
+        
         const std::size_t secondTab = line.find('\t', firstTab + 1);
         const std::size_t titleEnd = (secondTab == std::string::npos) ? line.size() : secondTab;
         papers_[found->second].title = line.substr(firstTab + 1, titleEnd - firstTab - 1);
