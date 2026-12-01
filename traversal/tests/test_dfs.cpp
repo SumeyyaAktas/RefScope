@@ -1,4 +1,4 @@
-#include "../traversal/traversal.hpp"
+#include "../traversal.hpp"
 #include <iostream>
 #include <cassert>
 using namespace std;

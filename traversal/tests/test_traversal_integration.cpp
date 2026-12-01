@@ -1,5 +1,5 @@
-#include "../traversal/traversal.hpp"
-#include "../citation_graph/citation_graph.hpp"
+#include "../traversal.hpp"
+#include "../../citation_graph/citation_graph.hpp"
 #include <iostream>
 #include <cassert>
 using namespace std;
@@ -11,7 +11,7 @@ int main(){
     string errorMessage;
 
     // Load the citation dataset from the data folder.
-    if (!graph.load("tests/fixtures", errorMessage)){
+    if (!graph.load("traversal/tests/fixtures", errorMessage)){
         cerr << "Failed to load citation graph: " << errorMessage << endl;
         return 1;
     }
