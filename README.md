@@ -14,6 +14,16 @@ RefScope is a C++ console application that helps users understand how academic p
 2. Decompress the `.gz` files inside `data/arxiv`.
 3. Download [titleabs.tsv.gz](https://snap.stanford.edu/ogb/data/misc/ogbn_arxiv/titleabs.tsv.gz), decompress it, and place `titleabs.tsv` in `data/arxiv`. This file provides the paper titles used for display and alphabetical sorting.
 
+```
+g++ -std=c++17 -O2 -I. main.cpp menu/menu.cpp citation_graph/citation_graph.cpp traversal/traversal.cpp 
+sorting/sorting.cpp -o refscope
+```
+
+4. Run:
+```
+./refscope
+```
+
 ## Results
  
 All tests were run on the full ogbn-arxiv dataset. Execution time is measured in milliseconds, and the maximum queue (BFS) or stack (DFS) size is the largest number of papers waiting to be explored at one time.
